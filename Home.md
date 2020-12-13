@@ -1,0 +1,1 @@
+Welcome to the octyne-api wiki! [View the docs here!](https://github.com/Sanguineous1/octyne-api/wiki/Docs)
