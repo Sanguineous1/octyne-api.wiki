@@ -1,8 +1,11 @@
-# Documentation for octyne-api 1.0.0-beta.2
+# Documentation for octyne-api 1.0.0
 
 ## Classes
 
 <dl>
+<dt><a href="#OctyneError">OctyneError</a></dt>
+<dd><p>An error sent back by Octyne after making a request.</p>
+</dd>
 <dt><a href="#Client">Client</a></dt>
 <dd><p>The Octyne API client.</p>
 </dd>
@@ -12,10 +15,45 @@
 
 <dl>
 <dt><a href="#OctyneApi">OctyneApi(url, info)</a> ⇒ <code><a href="#Client">Client</a></code></dt>
-<dd><p>A function to initialise an Octyne API {Client}.</p>
+<dd><p>A function to initialise an Octyne API {Client}.
+Requires either a username/password pair or a token.</p>
 </dd>
 </dl>
 
+<a name="OctyneError"></a>
+
+## OctyneError
+An error sent back by Octyne after making a request.
+
+**Kind**: global class  
+**Properties**
+
+| Name | Type | Description |
+| --- | --- | --- |
+| code | <code>number</code> | The HTTP response code sent by Octyne. |
+| name | <code>string</code> | Constant set to the value OctyneError. |
+
+
+* [OctyneError](#OctyneError)
+    * [new OctyneError(message, code)](#new_OctyneError_new)
+    * [.format()](#OctyneError+format) ⇒ <code>string</code>
+
+<a name="new_OctyneError_new"></a>
+
+### new OctyneError(message, code)
+The constructor for an OctyneError.
+
+
+| Param | Type | Description |
+| --- | --- | --- |
+| message | <code>string</code> | The error message sent by Octyne. |
+| code | <code>number</code> | The HTTP response code sent by Octyne. |
+
+<a name="OctyneError+format"></a>
+
+### octyneError.format() ⇒ <code>string</code>
+**Kind**: instance method of [<code>OctyneError</code>](#OctyneError)  
+**Returns**: <code>string</code> - The error in string format.  
 <a name="Client"></a>
 
 ## Client
@@ -28,15 +66,18 @@ The Octyne API client.
 | --- | --- | --- |
 | info | <code>Object</code> | An object containing the URL, username, password and token to Octyne. |
 | info.url | <code>string</code> | The URL to the Octyne instance. |
-| [info.username] | <code>string</code> | The username of the Octyne instance. |
+| [info.username] | <code>string</code> | The username of the Octyne user. |
+| [info.password] | <code>string</code> | The password of the Octyne user. |
+| [info.token] | <code>string</code> | The token of the Octyne user. |
 
 
 * [Client](#Client)
-    * [new Client(url, info)](#new_Client_new)
+    * [new OctyneClient(url, info)](#new_Client_new)
     * [.getServers()](#Client+getServers) ⇒ <code>Object</code>
     * [.login()](#Client+login) ⇒ <code>Promise.&lt;void&gt;</code>
     * [.logout()](#Client+logout) ⇒ <code>Promise.&lt;void&gt;</code>
-    * [.openConsole(server)](#Client+openConsole) ⇒ <code>Promise.&lt;WebSocket&gt;</code>
+    * [.getTicket()](#Client+getTicket) ⇒ <code>Promise.&lt;string&gt;</code>
+    * [.openConsole(server, [ticket])](#Client+openConsole) ⇒ <code>Promise.&lt;WebSocket&gt;</code>
     * [.startServer(server)](#Client+startServer) ⇒ <code>Promise.&lt;void&gt;</code>
     * [.stopServer(server)](#Client+stopServer) ⇒ <code>Promise.&lt;void&gt;</code>
     * [.getFile(server, file, stream)](#Client+getFile) ⇒ <code>Promise.&lt;Buffer&gt;</code> \| <code>ReadableStream</code>
@@ -51,16 +92,17 @@ The Octyne API client.
 
 <a name="new_Client_new"></a>
 
-### new Client(url, info)
+### new OctyneClient(url, info)
 The constructor for the Octyne API client.
+Requires either a username/password pair or a token.
 
 
 | Param | Type | Description |
 | --- | --- | --- |
 | url | <code>string</code> | The URL to the Octyne instance. |
 | info | <code>Object</code> | An object containing either a username/password pair or an Octyne token. |
-| info.username | <code>string</code> | A string containing the username to log into Octyne with. |
-| info.password | <code>string</code> | A string containing the password to log into Octyne with. |
+| [info.username] | <code>string</code> | A string containing the username to log into Octyne with. |
+| [info.password] | <code>string</code> | A string containing the password to log into Octyne with. |
 | [info.token] | <code>string</code> | A string containing the token to authenticate to Octyne with. |
 
 <a name="Client+getServers"></a>
@@ -86,9 +128,17 @@ Invalidates the stored token by logging out of Octyne.
 
 **Kind**: instance method of [<code>Client</code>](#Client)  
 **Returns**: <code>Promise.&lt;void&gt;</code> - A Promise which resolves after logout, and rejects if failed.  
+<a name="Client+getTicket"></a>
+
+### client.getTicket() ⇒ <code>Promise.&lt;string&gt;</code>
+Returns an Octyne one-time ticket which is used for console/file downloads on browser.
+They expire within 120 seconds and can only be used by the IP address that requested it.
+
+**Kind**: instance method of [<code>Client</code>](#Client)  
+**Returns**: <code>Promise.&lt;string&gt;</code> - A Promise which resolves with a string containing the ticket.  
 <a name="Client+openConsole"></a>
 
-### client.openConsole(server) ⇒ <code>Promise.&lt;WebSocket&gt;</code>
+### client.openConsole(server, [ticket]) ⇒ <code>Promise.&lt;WebSocket&gt;</code>
 Connects to the console of a process running on Octyne, and returns a WebSocket connection in a Promise.
 
 **Kind**: instance method of [<code>Client</code>](#Client)  
@@ -97,6 +147,7 @@ Connects to the console of a process running on Octyne, and returns a WebSocket 
 | Param | Type | Description |
 | --- | --- | --- |
 | server | <code>string</code> | The name of the Octyne server, which console is to be connected to. |
+| [ticket] | <code>string</code> \| <code>boolean</code> | If an Octyne ticket should be used. If a string is passed, it is used as ticket. Default: window !== 'undefined' |
 
 <a name="Client+startServer"></a>
 
@@ -134,7 +185,7 @@ Get a file from an Octyne server process directory.
 | --- | --- | --- |
 | server | <code>string</code> | The name of the Octyne server from which to get the file. |
 | file | <code>string</code> | The path to the file to download. |
-| stream | <code>boolean</code> | Whether or not to return a ReadableStream (performant for large files.) |
+| stream | <code>boolean</code> | Whether or not to return a ReadableStream (performant for large files). If Octyne responds with an non-2xx HTTP status code, this option will be ignored. |
 
 <a name="Client+getFiles"></a>
 
@@ -249,6 +300,7 @@ Make a manual request to an Octyne endpoint.
 
 ## OctyneApi(url, info) ⇒ [<code>Client</code>](#Client)
 A function to initialise an Octyne API {Client}.
+Requires either a username/password pair or a token.
 
 **Kind**: global function  
 **Returns**: [<code>Client</code>](#Client) - Returns an Octyne API {Client}.  
@@ -257,7 +309,7 @@ A function to initialise an Octyne API {Client}.
 | --- | --- | --- |
 | url | <code>String</code> | The URL to the Octyne instance. |
 | info | <code>Object</code> | An object containing either a username/password pair or an Octyne token. |
-| info.username | <code>String</code> | A string containing the username to log into Octyne with. |
-| info.password | <code>String</code> | A string containing the password to log into Octyne with. |
+| [info.username] | <code>String</code> | A string containing the username to log into Octyne with. |
+| [info.password] | <code>String</code> | A string containing the password to log into Octyne with. |
 | [info.token] | <code>String</code> | A string containing the token to authenticate to Octyne with. |
 
